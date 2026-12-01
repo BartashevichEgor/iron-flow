@@ -591,19 +591,21 @@
       return <g><path d="M23 100H139M46 100L55 40H112L129 100M58 91H119" {...gear}/>{joint(end ? 94 : 70, end ? 45 : 63)}<path d={end ? 'M94 53L102 78M102 78L83 99M102 78L122 99M94 61L77 69' : 'M70 71L77 90M77 90L61 101M77 90L94 101M70 78L55 84'} {...body}/><path d="M45 101H137" stroke="#8dfc63" strokeWidth="3" strokeDasharray="6 5"/></g>;
     }
 
-    // [лист, строка] — каждая строка содержит два встроенных кадра: старт и финиш движения.
+    // У каждой записи явная связка id упражнения с встроенным листом и строкой из двух кадров.
     const EXERCISE_VISUALS = {
-      'mon-bench-heavy': ['mon', 2], 'mon-row-low': ['tue', 1], 'mon-db-incline': ['mon', 0], 'mon-one-arm-row': ['tue', 2], 'mon-lateral-raise': ['fri', 1],
-      'tue-leg-press-cut': ['thu', 0], 'tue-leg-extension-cut': ['thu', 2], 'tue-leg-curl-cut': ['thu', 1], 'tue-hyperextension': ['tue', 4], 'tue-core': ['fri', 3],
-      'thu-bench-pause': ['mon', 2], 'thu-pec-deck': ['mon', 1], 'thu-db-shoulder': ['fri', 0], 'thu-lateral-drop': ['fri', 1], 'thu-rope-pushdown': ['mon', 3],
-      'fri-band-pullup': ['tue', 0], 'fri-lat-pulldown': ['tue', 0], 'fri-close-pulldown': ['tue', 0], 'fri-reverse-pec': ['fri', 2], 'fri-biceps': ['tue', 3], 'fri-hang': ['tue', 0]
+      'mon-bench-heavy': { sheet: 'mon', row: 2 }, 'mon-row-low': { sheet: 'tue', row: 1 }, 'mon-db-incline': { sheet: 'mon', row: 0 }, 'mon-one-arm-row': { sheet: 'tue', row: 2 }, 'mon-lateral-raise': { sheet: 'fri', row: 1 },
+      'tue-leg-press-cut': { sheet: 'thu', row: 0 }, 'tue-leg-extension-cut': { sheet: 'thu', row: 2 }, 'tue-leg-curl-cut': { sheet: 'thu', row: 1 }, 'tue-hyperextension': { sheet: 'tue', row: 4 }, 'tue-core': { sheet: null, fallback: true },
+      'thu-bench-pause': { sheet: 'mon', row: 2 }, 'thu-pec-deck': { sheet: 'mon', row: 1 }, 'thu-db-shoulder': { sheet: 'fri', row: 0 }, 'thu-lateral-drop': { sheet: 'fri', row: 1 }, 'thu-rope-pushdown': { sheet: 'mon', row: 3 },
+      'fri-band-pullup': { sheet: null, fallback: true }, 'fri-lat-pulldown': { sheet: 'tue', row: 0 }, 'fri-close-pulldown': { sheet: null, fallback: true }, 'fri-reverse-pec': { sheet: 'fri', row: 2 }, 'fri-biceps': { sheet: 'tue', row: 3 }, 'fri-hang': { sheet: null, fallback: true }
     };
     function ExerciseDiagram({ exercise }) {
-      const [sheet, row] = EXERCISE_VISUALS[exercise.id] || ['mon', 0];
+      const visual = EXERCISE_VISUALS[exercise.id];
+      if (!visual || visual.fallback || !TECHNIQUE_SHEETS[visual.sheet]) return <div className="mt-4 grid aspect-video place-items-center rounded-2xl border border-line bg-panel text-center text-xs text-muted">Иллюстрация для этого упражнения пока недоступна</div>;
+      const { sheet, row } = visual;
       const src = TECHNIQUE_SHEETS[sheet];
       const Position = ({ column, label }) => <div className="min-w-0">
-        <div className="relative overflow-hidden bg-white" style={{ aspectRatio: '3 / 2' }}>
-          <img src={src} decoding="async" alt={`${exercise.name}: ${label}`} className="absolute max-w-none" style={{ width: '200%', height: '500%', left: `-${column * 100}%`, top: `-${row * 100}%` }} />
+        <div className="flex aspect-video items-center justify-center bg-white p-2">
+          <img src={`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${column * 768} ${row * 512} 768 512"><image href="${src}" width="1536" height="2560"/></svg>`)}`} decoding="async" alt={`${exercise.name}: ${label}`} className="h-full w-full object-contain" />
         </div>
         <div className="bg-[#0b1114] px-2 py-1 text-center text-[9px] font-bold uppercase tracking-wider text-white/45">{label}</div>
       </div>;
@@ -665,7 +667,6 @@
       return <Card className={`overflow-hidden transition ${entry?.completed ? 'border-cyan/40 shadow-blueglow' : 'border-cyan/20'}`}>
         <div className="p-4 sm:p-5">
           <div className="flex gap-3"><div className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl font-black ${entry?.completed ? 'bg-cyan text-ink' : 'bg-cyan/10 text-cyan'}`}>{entry?.completed ? <Icon name="check"/> : index + 1}</div><div className="min-w-0 flex-1"><h3 className="font-black">{exercise.name}</h3><p className="mt-1 text-xs text-muted">{isWarmup ? '5 минут лёгкой дорожки перед силовой частью' : `${exercise.min}${exercise.min === exercise.max ? '' : `–${exercise.max}`} минут после силовой части`}</p></div><span className="h-fit rounded-full bg-cyan/10 px-2.5 py-1 text-[11px] font-black text-cyan">{exercise.load}</span></div>
-          {!isWarmup && <ExerciseDiagram exercise={exercise}/>} 
           {previousEntry && <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-cyan/15 bg-cyan/[.05] p-3"><div><span className="block text-[10px] font-black uppercase tracking-wider text-cyan">Прошлый раз</span><b className="mt-1 block text-sm">{previousEntry.reps?.[0] || '—'} мин · {modes.find(mode => mode.id === previousEntry.mode)?.label || 'кардио'}</b></div><button onClick={() => onChange({ reps: [...(previousEntry.reps || [''])], mode: previousEntry.mode || '', incline: previousEntry.incline || '', speed: previousEntry.speed || '' })} className="h-10 rounded-xl bg-white/8 px-3 text-xs font-black">Повторить</button></div>}
           <div className="mt-4 grid grid-cols-3 gap-2"><label><span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted">Минуты</span><input type="number" inputMode="numeric" min="0" max="90" value={minutes} onChange={e => onChange({ reps: [e.target.value] })} placeholder={String(exercise.min)} className="h-12 w-full rounded-xl border border-line bg-black/25 px-2 text-center font-black outline-none focus:border-cyan"/></label>{!isWarmup && <><label><span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted">Уклон, %</span><input type="number" inputMode="decimal" min="0" max="25" value={entry?.incline ?? ''} onChange={e => onChange({ incline: e.target.value })} placeholder="8" className="h-12 w-full rounded-xl border border-line bg-black/25 px-2 text-center font-black outline-none focus:border-cyan"/></label><label><span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted">Скорость</span><input type="number" inputMode="decimal" min="0" max="20" step="0.1" value={entry?.speed ?? ''} onChange={e => onChange({ speed: e.target.value })} placeholder="5.5" className="h-12 w-full rounded-xl border border-line bg-black/25 px-2 text-center font-black outline-none focus:border-cyan"/></label></>}</div>
           {!isWarmup && <div className="mt-4 grid grid-cols-3 gap-2">{modes.map(m => <button key={m.id} onClick={() => onChange({ mode: m.id })} className={`min-h-[48px] rounded-xl border px-1 text-[10px] font-bold ${entry?.mode === m.id ? 'border-cyan bg-cyan/10 text-cyan' : 'border-line bg-white/[.025] text-muted'}`}><Icon name={m.icon} className="mb-1 block"/>{m.label}</button>)}</div>}
