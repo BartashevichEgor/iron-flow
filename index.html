@@ -594,7 +594,7 @@
     // У каждой записи явная связка id упражнения с встроенным листом и строкой из двух кадров.
     const EXERCISE_VISUALS = {
       'mon-bench-heavy': { sheet: 'mon', row: 2 }, 'mon-row-low': { sheet: 'tue', row: 1 }, 'mon-db-incline': { sheet: 'mon', row: 0 }, 'mon-one-arm-row': { sheet: 'tue', row: 2 }, 'mon-lateral-raise': { sheet: 'fri', row: 1 },
-      'tue-leg-press-cut': { sheet: 'thu', row: 0 }, 'tue-leg-extension-cut': { sheet: 'thu', row: 2 }, 'tue-leg-curl-cut': { sheet: 'thu', row: 1 }, 'tue-hyperextension': { sheet: 'tue', row: 4 }, 'tue-core': { sheet: null, fallback: true },
+      'tue-leg-press-cut': { sheet: 'thu', row: 0 }, 'tue-leg-extension-cut': { sheet: 'thu', row: 2 }, 'tue-leg-curl-cut': { sheet: 'thu', row: 1 }, 'tue-hyperextension': { sheet: 'tue', row: 4 }, 'tue-core': { sheet: 'fri', row: 3 },
       'thu-bench-pause': { sheet: 'mon', row: 2 }, 'thu-pec-deck': { sheet: 'mon', row: 1 }, 'thu-db-shoulder': { sheet: 'fri', row: 0 }, 'thu-lateral-drop': { sheet: 'fri', row: 1 }, 'thu-rope-pushdown': { sheet: 'mon', row: 3 },
       'fri-band-pullup': { sheet: null, fallback: true }, 'fri-lat-pulldown': { sheet: 'tue', row: 0 }, 'fri-close-pulldown': { sheet: null, fallback: true }, 'fri-reverse-pec': { sheet: 'fri', row: 2 }, 'fri-biceps': { sheet: 'tue', row: 3 }, 'fri-hang': { sheet: null, fallback: true }
     };
@@ -604,8 +604,10 @@
       const { sheet, row } = visual;
       const src = TECHNIQUE_SHEETS[sheet];
       const Position = ({ column, label }) => <div className="min-w-0">
-        <div className="relative aspect-[3/2] overflow-hidden bg-white">
-          <img src={src} decoding="async" alt={`${exercise.name}: ${label}`} className="absolute max-w-none" style={{ width: '200%', height: '500%', left: `${column ? '-100%' : '0'}`, top: `-${row * 100}%` }} />
+        <div className="flex aspect-video items-center justify-center overflow-hidden bg-white">
+          <div className="relative h-full aspect-[5/3] overflow-hidden">
+            <img src={src} decoding="async" alt={`${exercise.name}: ${label}`} className="absolute max-w-none" style={{ width: '200%', height: '500%', left: `${column ? '-100%' : '0'}`, top: `-${row * 100}%` }} />
+          </div>
         </div>
         <div className="bg-[#0b1114] px-2 py-1 text-center text-[9px] font-bold uppercase tracking-wider text-white/45">{label}</div>
       </div>;
